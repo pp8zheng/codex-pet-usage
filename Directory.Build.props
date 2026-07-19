@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Version>0.1.0</Version>
+    <Authors>Codex Pet Usage contributors</Authors>
+    <Copyright>Copyright (c) 2026 Codex Pet Usage contributors</Copyright>
+    <RepositoryUrl>https://github.com/pp8zheng/codex-pet-usage</RepositoryUrl>
+  </PropertyGroup>
+</Project>
+
