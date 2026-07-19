@@ -28,6 +28,8 @@ public partial class App : System.Windows.Application
     private RateLimitSnapshot? currentSnapshot;
     private RateLimitConnectionState connectionState = RateLimitConnectionState.Connecting;
     private DateTimeOffset? resetRefreshRequestedFor;
+    private DateTimeOffset? lastCountdownDisplayUpdateUtc;
+    private string? countdownDisplayText;
     private int reconnectLoopRunning;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -47,18 +49,20 @@ public partial class App : System.Windows.Application
         cacheService = new CacheService();
         startupService = new StartupService();
         settings = settingsService.Load();
+        settings.OverlayOpacityPercent = OverlayAppearance.ClampOpacityPercent(settings.OverlayOpacityPercent);
         currentSnapshot = cacheService.Load()?.ToSnapshot();
 
-        overlay = new OverlayWindow(settings.OverlayGapPx);
+        overlay = new OverlayWindow(settings.OverlayGapPx, settings.OverlayOpacityPercent);
         var locator = new PetWindowLocator(settings.ManualPetFingerprint);
         tracker = new PetWindowTracker(locator, overlay, settingsService, settings);
         tracker.Start();
-        UpdateOverlayFromCurrent();
+        UpdateOverlayFromCurrent(forceCountdownUpdate: true);
 
-        trayService = new TrayService(startupService.IsEnabled(), GetAboutInfo);
+        trayService = new TrayService(startupService.IsEnabled(), settings.OverlayOpacityPercent, GetAboutInfo);
         trayService.RefreshRequested += () => _ = RequestRefreshAsync(force: true);
         trayService.RebindRequested += () => _ = RebindPetAsync();
         trayService.CodexPathSelected += OnCodexPathSelected;
+        trayService.OpacityChanged += OnOpacityChanged;
         trayService.StartupChanged += OnStartupChanged;
         trayService.ExitRequested += Shutdown;
         singleInstanceService.SecondInstanceSignaled += OnSecondInstanceSignaled;
@@ -198,6 +202,7 @@ public partial class App : System.Windows.Application
 
     private void OnSnapshotChanged(RateLimitSnapshot snapshot)
     {
+        var resetChanged = currentSnapshot?.ResetsAtUtc != snapshot.ResetsAtUtc;
         currentSnapshot = snapshot;
         resetRefreshRequestedFor = null;
         try
@@ -209,7 +214,7 @@ public partial class App : System.Windows.Application
             Logger.Warning($"cache write failed: {exception.Message}");
         }
 
-        UpdateOverlayFromCurrent();
+        UpdateOverlayFromCurrent(forceCountdownUpdate: resetChanged);
     }
 
     private void OnRateLimitStateChanged(RateLimitConnectionState state)
@@ -246,7 +251,7 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private void UpdateOverlayFromCurrent()
+    private void UpdateOverlayFromCurrent(bool forceCountdownUpdate = false)
     {
         var snapshot = currentSnapshot;
         if (snapshot is null)
@@ -255,8 +260,19 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        var timeText = TimeFormatter.FormatRemaining(snapshot.ResetsAtUtc, DateTimeOffset.UtcNow);
-        SetOverlayText($"{snapshot.RemainingPercent}%｜{timeText}");
+        var now = DateTimeOffset.UtcNow;
+        var resetBoundaryNeedsUpdate = now >= snapshot.ResetsAtUtc &&
+            (lastCountdownDisplayUpdateUtc is null || lastCountdownDisplayUpdateUtc < snapshot.ResetsAtUtc);
+        if (forceCountdownUpdate ||
+            countdownDisplayText is null ||
+            resetBoundaryNeedsUpdate ||
+            RefreshPolicy.IsCountdownDisplayRefreshDue(lastCountdownDisplayUpdateUtc, now))
+        {
+            countdownDisplayText = TimeFormatter.FormatRemaining(snapshot.ResetsAtUtc, now);
+            lastCountdownDisplayUpdateUtc = now;
+        }
+
+        SetOverlayText($"{snapshot.RemainingPercent}%｜{countdownDisplayText}");
     }
 
     private void SetOverlayText(string text)
@@ -332,9 +348,23 @@ public partial class App : System.Windows.Application
         }
     }
 
+    private void OnOpacityChanged(int opacityPercent)
+    {
+        if (settings is null || settingsService is null || overlay is null)
+        {
+            return;
+        }
+
+        var normalized = OverlayAppearance.ClampOpacityPercent(opacityPercent);
+        settings.OverlayOpacityPercent = normalized;
+        settingsService.Save(settings);
+        _ = overlay.Dispatcher.BeginInvoke(() => overlay.SetBackgroundOpacity(normalized));
+        Logger.Information($"overlay-opacity-percent={normalized}");
+    }
+
     private AboutInfo GetAboutInfo()
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0";
+        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.1";
         return new AboutInfo(
             version,
             connectionState,

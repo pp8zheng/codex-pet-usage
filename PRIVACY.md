@@ -12,6 +12,9 @@ remaining percentage, reset time, window duration, and last successful refresh
 time. Access tokens, refresh tokens, cookies, email addresses, prompts, chats,
 and complete App Server responses are never persisted.
 
+Local settings may contain the selected Codex executable path, startup choice,
+overlay gap and opacity, and a pet-window fingerprint. These settings remain on
+the user's computer and are never uploaded by the application.
+
 No telemetry, advertising, analytics SDK, remote error reporting, database, or
 cloud relay is included.
-

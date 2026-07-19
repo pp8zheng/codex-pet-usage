@@ -18,8 +18,9 @@ starts turns, sends prompts, or invokes model inference.
 - Hides with the pet and recovers after the pet window is recreated.
 - Offers click-to-bind fallback when automatic detection is ambiguous.
 - Supports multiple monitors and per-monitor DPI.
-- Refreshes from App Server events plus a five-minute safety check.
-- Uses a local minute countdown between network refreshes.
+- Refreshes from App Server events plus a one-minute safety check.
+- Recomputes the local countdown every ten minutes between network refreshes.
+- Adjusts and saves the overlay background opacity from the system tray.
 - Stays out of the taskbar and Alt+Tab, does not take focus, and is click-through.
 - Includes no telemetry, advertising, server, database, or cloud relay.
 
@@ -52,4 +53,3 @@ The project is released under the [MIT License](LICENSE).
 
 Codex Pet Usage is an unofficial community project and is not affiliated with or endorsed by OpenAI.
 ChatGPT, Codex, and OpenAI are trademarks of their respective owner.
-

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using CodexPetUsage.App.Native;
+using CodexPetUsage.App.Utilities;
 
 namespace CodexPetUsage.App;
 
@@ -10,10 +11,11 @@ public partial class OverlayWindow : Window
     private readonly int gapPixels;
     private IntPtr windowHandle;
 
-    public OverlayWindow(int gapPixels)
+    public OverlayWindow(int gapPixels, int backgroundOpacityPercent)
     {
         this.gapPixels = Math.Clamp(gapPixels, 0, 32);
         InitializeComponent();
+        SetBackgroundOpacity(backgroundOpacityPercent);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -33,6 +35,13 @@ public partial class OverlayWindow : Window
         UsageText.Text = text;
         Title = text;
         UpdateLayout();
+    }
+
+    public void SetBackgroundOpacity(int opacityPercent)
+    {
+        var alpha = OverlayAppearance.ToAlpha(opacityPercent);
+        OverlayBorder.Background = new SolidColorBrush(
+            System.Windows.Media.Color.FromArgb(alpha, 0x23, 0x25, 0x29));
     }
 
     public void AttachTo(WindowInfo petWindow)

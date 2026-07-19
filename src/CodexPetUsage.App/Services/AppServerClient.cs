@@ -52,7 +52,7 @@ public sealed class AppServerClient : IAsyncDisposable
                 {
                     name = "codex_pet_usage",
                     title = "Codex Pet Usage",
-                    version = "0.1.0",
+                    version = "0.1.1",
                 },
             },
             cancellationToken);

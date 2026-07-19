@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.1.1",
     [string]$Configuration = "Release"
 )
 
@@ -27,6 +27,7 @@ dotnet publish (Join-Path $repositoryRoot "src\CodexPetUsage.App\CodexPetUsage.A
     -c $Configuration `
     -r win-x64 `
     --self-contained true `
+    -p:NuGetAudit=false `
     -p:PublishSingleFile=true `
     -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:DebugType=None `

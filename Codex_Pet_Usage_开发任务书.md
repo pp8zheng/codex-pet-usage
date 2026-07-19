@@ -236,7 +236,7 @@ HWND 每次运行可能变化，不得持久化为固定绑定值。
 - 字号：12 px；
 - 字重：SemiBold；
 - 文字颜色：`#FFFFFF`；
-- 背景：约 85% 不透明度的深色中性背景；
+- 背景：默认约 85% 不透明度的深色中性背景，可从系统托盘调整为 40% 至 100% 并持久化；
 - 边框：1 px、低对比度浅色；
 - 不显示图标、进度条、阴影动画或闪烁效果。
 
@@ -560,8 +560,8 @@ remaining = resetsAt - 当前 UTC 时间
 采用事件通知、定时校验和本地倒计时三级机制：
 
 1. 收到 `account/rateLimits/updated` 后立即重新计算并刷新；
-2. 每 5 分钟调用一次 `account/rateLimits/read` 作为兜底；
-3. 每 1 分钟仅在本地更新倒计时，不发网络请求；
+2. 每 1 分钟调用一次 `account/rateLimits/read` 作为兜底；
+3. 每 10 分钟仅在本地更新倒计时，不发网络请求；
 4. 电脑从睡眠恢复后立即读取一次；
 5. 网络恢复后立即读取一次；
 6. 到达 `resetsAt` 后立即读取一次；
@@ -593,6 +593,7 @@ logs\app-YYYYMMDD.log
   "codexExecutablePath": null,
   "startWithWindows": true,
   "overlayGapPx": 4,
+  "overlayOpacityPercent": 85,
   "manualPetFingerprint": null,
   "lastMonitorDeviceName": null,
   "logLevel": "Information"
@@ -702,7 +703,8 @@ logs\app-YYYYMMDD.log
 - 周额度候选选择；
 - `primary`、`secondary` 和多 bucket 兼容；
 - 缺失字段和未知字段；
-- 5 分钟刷新节流；
+- 1 分钟刷新节流；
+- 10 分钟倒计时显示节流；
 - 缓存读写损坏恢复。
 
 ### 18.2 App Server 集成测试
@@ -754,8 +756,8 @@ logs\app-YYYYMMDD.log
 - [ ] 跨显示器和不同 DPI 下位置正确；
 - [ ] 能读取 App Server 周额度；
 - [ ] 能监听额度更新通知；
-- [ ] 每 5 分钟自动校验；
-- [ ] 倒计时每分钟本地更新；
+- [ ] 每 1 分钟自动校验；
+- [ ] 剩余时间每 10 分钟在本机更新；
 - [ ] 不调用 thread、turn 或模型推理接口；
 - [ ] 不保存认证 Token；
 - [ ] 不显示任务栏按钮；

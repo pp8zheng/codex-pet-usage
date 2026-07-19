@@ -12,7 +12,8 @@
         SizeToContent="Width"
         Topmost="True"
         WindowStyle="None">
-    <Border MinWidth="96"
+    <Border x:Name="OverlayBorder"
+            MinWidth="96"
             MaxWidth="130"
             Height="24"
             Padding="8,2"

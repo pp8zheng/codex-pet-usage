@@ -23,7 +23,7 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          Copy-Item README.txt, LICENSE artifacts/publish
+          Copy-Item README.txt, LICENSE, PRIVACY.md artifacts/publish
           Compress-Archive -Path artifacts/publish/* -DestinationPath CodexPetUsage-${{ github.ref_name }}-win-x64.zip
           $hash = (Get-FileHash CodexPetUsage-${{ github.ref_name }}-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  CodexPetUsage-${{ github.ref_name }}-win-x64.zip" | Set-Content SHA256SUMS.txt -Encoding ascii
