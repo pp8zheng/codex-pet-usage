@@ -3,7 +3,7 @@ namespace CodexPetUsage.App.Models;
 public sealed class AppSettings
 {
     public string? CodexExecutablePath { get; set; }
-    public bool StartWithWindows { get; set; } = true;
+    public bool StartWithWindows { get; set; }
     public int OverlayGapPx { get; set; } = 4;
     public PetWindowFingerprint? ManualPetFingerprint { get; set; }
     public string? LastMonitorDeviceName { get; set; }

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using CodexPetUsage.App.Models;
+using CodexPetUsage.App.Utilities;
 
 namespace CodexPetUsage.App.Services;
 
@@ -23,6 +24,8 @@ public sealed class RateLimitService : IAsyncDisposable
 
     public RateLimitSnapshot? Current { get; private set; }
 
+    public DateTimeOffset? LastRefreshAttemptUtc { get; private set; }
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         StateChanged?.Invoke(RateLimitConnectionState.Connecting);
@@ -36,14 +39,27 @@ public sealed class RateLimitService : IAsyncDisposable
         await RefreshAsync(cancellationToken);
     }
 
-    public async Task RefreshAsync(CancellationToken cancellationToken)
+    public Task RefreshAsync(CancellationToken cancellationToken) =>
+        RefreshInternalAsync(force: true, cancellationToken);
+
+    public Task RefreshIfDueAsync(CancellationToken cancellationToken) =>
+        RefreshInternalAsync(force: false, cancellationToken);
+
+    private async Task RefreshInternalAsync(bool force, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         await refreshLock.WaitAsync(cancellationToken);
         try
         {
+            var now = DateTimeOffset.UtcNow;
+            if (!force && !RefreshPolicy.IsAutomaticRefreshDue(LastRefreshAttemptUtc, now))
+            {
+                return;
+            }
+
+            LastRefreshAttemptUtc = now;
             var payload = await client.ReadRateLimitsAsync(cancellationToken);
-            var snapshot = SelectWeeklyWindow(payload, DateTimeOffset.UtcNow);
+            var snapshot = SelectWeeklyWindow(payload, now);
             if (snapshot is null)
             {
                 StateChanged?.Invoke(RateLimitConnectionState.NoData);
@@ -51,6 +67,9 @@ public sealed class RateLimitService : IAsyncDisposable
             }
 
             Current = snapshot;
+            Logger.Information(
+                $"selected-limit limitId={snapshot.LimitId ?? "(none)"} sourcePath={snapshot.SourcePath} " +
+                $"windowDurationMins={snapshot.WindowDurationMinutes} fallback={snapshot.UsedFallback}");
             StateChanged?.Invoke(RateLimitConnectionState.Connected);
             SnapshotChanged?.Invoke(snapshot);
         }
@@ -73,6 +92,7 @@ public sealed class RateLimitService : IAsyncDisposable
             .OrderBy(candidate => Math.Abs(candidate.WindowDurationMinutes - WeeklyTargetMinutes))
             .ThenByDescending(candidate => string.Equals(candidate.LimitId, "codex", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(candidate => IsWeeklyName(candidate.LimitName))
+            .ThenByDescending(candidate => candidate.SourcePath.StartsWith("rateLimitsByLimitId.", StringComparison.Ordinal))
             .ThenBy(candidate => candidate.SourcePath, StringComparer.Ordinal)
             .ToArray();
 
