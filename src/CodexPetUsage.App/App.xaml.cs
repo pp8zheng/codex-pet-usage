@@ -141,6 +141,14 @@ public partial class App : System.Windows.Application
                 TimeoutException or Win32Exception)
         {
             Logger.Warning($"app-server connection failed: {exception.GetType().Name}: {exception.Message}");
+            if (rateLimitService is not null)
+            {
+                var failedService = rateLimitService;
+                rateLimitService = null;
+                UnsubscribeRateLimitService(failedService);
+                await failedService.DisposeAsync();
+            }
+
             SetConnectionState(RateLimitConnectionState.Disconnected);
             ScheduleReconnect();
         }
@@ -152,6 +160,11 @@ public partial class App : System.Windows.Application
 
     private async Task RequestRefreshAsync(bool force)
     {
+        if (connectionState == RateLimitConnectionState.Connecting)
+        {
+            return;
+        }
+
         var service = rateLimitService;
         if (service is null)
         {

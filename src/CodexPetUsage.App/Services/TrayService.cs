@@ -12,6 +12,7 @@ public sealed class TrayService : IDisposable
     private readonly Forms.NotifyIcon notifyIcon;
     private readonly Forms.ToolStripMenuItem startupItem;
     private readonly Func<AboutInfo> aboutInfoProvider;
+    private readonly Icon trayIcon;
     private bool disposed;
 
     public TrayService(bool startupEnabled, Func<AboutInfo> aboutInfoProvider)
@@ -33,10 +34,11 @@ public sealed class TrayService : IDisposable
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(CreateItem("退出", (_, _) => ExitRequested?.Invoke()));
 
+        trayIcon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? (Icon)SystemIcons.Information.Clone();
         notifyIcon = new Forms.NotifyIcon
         {
             ContextMenuStrip = menu,
-            Icon = SystemIcons.Information,
+            Icon = trayIcon,
             Text = "Codex Pet Usage",
             Visible = true,
         };
@@ -68,6 +70,7 @@ public sealed class TrayService : IDisposable
         disposed = true;
         notifyIcon.Visible = false;
         notifyIcon.Dispose();
+        trayIcon.Dispose();
         GC.SuppressFinalize(this);
     }
 

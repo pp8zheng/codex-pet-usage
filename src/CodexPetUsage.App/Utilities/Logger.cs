@@ -40,6 +40,7 @@ public static partial class Logger
     public static string Redact(string value)
     {
         var redacted = SecretQueryRegex().Replace(value, "$1=[REDACTED]");
+        redacted = EscapedUserProfileRegex().Replace(redacted, "$1\\\\Users\\\\[USER]");
         redacted = UserProfileRegex().Replace(redacted, "$1\\Users\\[USER]");
         return EmailRegex().Replace(redacted, "[REDACTED_EMAIL]");
     }
@@ -81,4 +82,7 @@ public static partial class Logger
 
     [GeneratedRegex("(?i)([A-Z]:)\\\\Users\\\\[^\\\\\"\\s]+")]
     private static partial Regex UserProfileRegex();
+
+    [GeneratedRegex("(?i)([A-Z]:)\\\\\\\\Users\\\\\\\\[^\\\\\"\\s]+")]
+    private static partial Regex EscapedUserProfileRegex();
 }

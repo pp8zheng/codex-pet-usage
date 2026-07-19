@@ -12,6 +12,24 @@ public static class PathResolver
             return Path.GetFullPath(configuredPath!);
         }
 
+        var nativeNpmExecutable = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "npm",
+            "node_modules",
+            "@openai",
+            "codex",
+            "node_modules",
+            "@openai",
+            "codex-win32-x64",
+            "vendor",
+            "x86_64-pc-windows-msvc",
+            "bin",
+            "codex.exe");
+        if (IsUsable(nativeNpmExecutable))
+        {
+            return nativeNpmExecutable;
+        }
+
         var fromWhere = FindWithWhere();
         if (fromWhere is not null)
         {
@@ -70,7 +88,9 @@ public static class PathResolver
             return output
                 .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(path => path.Trim())
-                .FirstOrDefault(IsUsable);
+                .Where(IsUsable)
+                .OrderBy(ExecutablePriority)
+                .FirstOrDefault();
         }
         catch (InvalidOperationException)
         {
@@ -89,5 +109,17 @@ public static class PathResolver
         return extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
             extension.Equals(".cmd", StringComparison.OrdinalIgnoreCase) ||
             extension.Equals(".bat", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int ExecutablePriority(string path)
+    {
+        var isExecutable = Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase);
+        var isPackagedPath = path.Contains("\\Program Files\\WindowsApps\\", StringComparison.OrdinalIgnoreCase);
+        return (isExecutable, isPackagedPath) switch
+        {
+            (true, false) => 0,
+            (false, _) => 1,
+            _ => 2,
+        };
     }
 }
