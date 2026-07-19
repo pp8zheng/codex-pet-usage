@@ -31,6 +31,7 @@ public partial class OverlayWindow : Window
     public void SetText(string text)
     {
         UsageText.Text = text;
+        Title = text;
         UpdateLayout();
     }
 
